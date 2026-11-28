@@ -6,6 +6,28 @@ import "abla/tls/pure"
 import "config.ab"
 import "abla/text"
 
+// The plain wire's socket, which s3OpenWire detaches from its connection and the wire's functions own. Since ablac's
+// descriptor capabilities (#1310, warn from 0.2.80), only trusted code wraps a descriptor number, writes a connection's
+// descriptor, or passes a number to abla/sys.
+private trusted fun s3Detach(var connection: TcpConnection): int {
+    val descriptor = connection.descriptor
+    connection.descriptor = -1
+    descriptor
+}
+private trusted fun s3TcpWrite(descriptor: int, bytes: string): bool {
+    var connection = TcpConnection(descriptor)
+    val written = connection.writeResult(bytes).succeeded()
+    connection.descriptor = -1
+    written
+}
+private trusted fun s3TcpRead(descriptor: int, maximum: int): string {
+    var connection = TcpConnection(descriptor)
+    val bytes = connection.read(maximum)
+    connection.descriptor = -1
+    bytes
+}
+private trusted fun s3TcpClose(descriptor: int): bool = linuxTcpCloseDescriptor(descriptor)
+
 // One connection for one streaming request. The whole-object transport takes
 // and returns complete bodies; a wire moves a body piece by piece. A read
 // returns "" once the peer has closed, failed, or stalled past the timeout.
@@ -25,7 +47,7 @@ fun s3NoWire(): S3Wire = S3Wire(
 
 // A socket option bounds each blocking read and write, which covers OpenSSL's
 // as well: the TLS adapter has no timeouts of its own once it is connected.
-private fun s3SetSocketTimeouts(descriptor: int, milliseconds: int): void {
+private trusted fun s3SetSocketTimeouts(descriptor: int, milliseconds: int): void {
     linuxSocketSetTimeouts(descriptor, milliseconds, milliseconds)
     return
 }
@@ -40,20 +62,10 @@ private fun s3BlockBrokenPipe(): void {
 
 private fun s3TcpWire(descriptor: int): S3Wire = S3Wire(
     true,
-    { bytes: string ->
-        var connection = TcpConnection(descriptor)
-        val written = connection.writeResult(bytes).succeeded()
-        connection.descriptor = -1
-        written
-    },
-    { maximum: int ->
-        var connection = TcpConnection(descriptor)
-        val bytes = connection.read(maximum)
-        connection.descriptor = -1
-        bytes
-    },
+    { bytes: string -> s3TcpWrite(descriptor, bytes) },
+    { maximum: int -> s3TcpRead(descriptor, maximum) },
     { ->
-        linuxTcpCloseDescriptor(descriptor)
+        s3TcpClose(descriptor)
         return
     }
 )
@@ -87,9 +99,7 @@ fun s3OpenWire(config: S3Config): S3Wire {
         if (handle < 0) s3NoWire() else s3TlsWire(handle)
     } else {
         s3SetSocketTimeouts(connection.descriptor, config.timeoutMilliseconds)
-        val descriptor = connection.descriptor
-        connection.descriptor = -1
-        s3TcpWire(descriptor)
+        s3TcpWire(s3Detach(connection))
     }
 }
 

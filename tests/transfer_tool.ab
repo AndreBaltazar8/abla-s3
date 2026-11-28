@@ -97,7 +97,7 @@ fun toolPeak(): void {
     return
 }
 
-fun main: int {
+trusted fun main: int {
     val config = s3ConfigFromEnvironment()
     if (!config.valid()) { eprintln("invalid configuration"); return 2 }
     val growth = linuxEnvironment("TOOL_COLLECTION_GROWTH")

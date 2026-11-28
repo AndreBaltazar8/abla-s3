@@ -8,6 +8,11 @@ import "wire.ab"
 import "client.ab"
 import "multipart.ab"
 
+// Writes and syncs on a file this transfer opened. Since ablac's descriptor capabilities (#1310, warn from 0.2.80), only
+// trusted code passes a descriptor number to abla/sys.
+private trusted fun s3WriteAllTo(descriptor: int, bytes: string): bool = linuxWriteAll(descriptor, bytes)
+private trusted fun s3SyncDescriptor(descriptor: int): bool = linuxFileSync(descriptor)
+
 class S3TransferOptions(
     // Rounded up for a file that wouldn't otherwise fit in 10,000 parts. A chunk
     // source holds one part in memory; a file holds at most 1 MiB of one.
@@ -525,10 +530,10 @@ fun S3Client.downloadFile(
     }
     val descriptor = file.descriptor
     val result = this.streamRange(
-        key, { bytes: string -> linuxWriteAll(descriptor, bytes) },
+        key, { bytes: string -> s3WriteAllTo(descriptor, bytes) },
         start, total, stored.etag, options.maximumRetries
     )
-    val synced = !result.succeeded || linuxFileSync(descriptor)
+    val synced = !result.succeeded || s3SyncDescriptor(descriptor)
     file.close()
     if (!result.succeeded || !synced) {
         if (!options.resume) s3RemoveQuietly(partial)
@@ -543,7 +548,7 @@ fun S3Client.downloadFile(
     s3RemoveQuietly(marker)
     val directory = linuxOpen(target.parent().text)
     if (directory.descriptor >= 0) {
-        linuxFileSync(directory.descriptor)
+        s3SyncDescriptor(directory.descriptor)
         directory.close()
     }
     S3TransferResult(

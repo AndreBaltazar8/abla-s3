@@ -184,7 +184,7 @@ fun S3Client.sendOnce(
     )
 }
 
-fun s3ReadFileAt(descriptor: int, offset: int, maximum: int): string {
+trusted fun s3ReadFileAt(descriptor: int, offset: int, maximum: int): string {
     val result = SocketReceiveResult("", 0)
     linuxReadAtDescriptor(descriptor, offset, maximum, result)
     if (result.status > 0) result.text else ""
