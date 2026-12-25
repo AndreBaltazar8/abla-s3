@@ -49,6 +49,12 @@ fun s3ClientTestConfig(): S3Config = S3Config(
 )
 
 fun main: int {
+    if (s3ParseInt("18446744073709551617", 443) != 443) return 16
+    if (s3ParseInt("000", 443) != 0 || s3ParseInt("0001", 443) != 1 ||
+        s3ParseInt("9223372036854775807", 443) != 9223372036854775807) return 17
+    if (s3ParseInt("+1", 443) != 443 || s3ParseInt("-1", 443) != 443 ||
+        s3ParseInt(" 1", 443) != 443 || s3ParseInt("1 ", 443) != 443 ||
+        s3ParseInt("", 443) != 443) return 18
     if (s3TransportTimeout(30000) != 10000 ||
         s3TransportTimeout(5000) != 5000) return 9
     val client = s3ClientWithTransport(

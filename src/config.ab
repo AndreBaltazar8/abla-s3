@@ -1,3 +1,4 @@
+import "abla/integer"
 import "abla/bytes"
 import "abla/sys/linux"
 import "abla/sys/linux/process"
@@ -109,17 +110,8 @@ fun S3Config.valid(): bool =
     this.maximumNetworkRetries >= 0 && this.maximumNetworkRetries <= 5 &&
     (this.useTls || this.host == "127.0.0.1" || this.host == "localhost")
 
-fun s3ParseInt(value: string, fallback: int): int {
-    var result = 0
-    var valid = value.size > 0
-    var index = 0
-    while (valid && index < value.size) {
-        if (value[index] < 48 || value[index] > 57) valid = false
-        else result = result * 10 + value[index] - 48
-        index = index + 1
-    }
-    if (valid) result else fallback
-}
+fun s3ParseInt(value: string, fallback: int): int =
+    value.parseDigits() ?? fallback
 
 fun s3Environment(name: string, fallback: string): string {
     val configured = linuxEnvironment(name)
