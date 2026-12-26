@@ -7,6 +7,9 @@ memory and presigned URLs. The real compatibility suite
 currently exercises SeaweedFS; provider-specific endpoints can use the same typed
 configuration without changing the signing implementation.
 
+For the GitHub import, review the locked file and socket helpers before granting
+`abla-s3 = ["trusted.native"]` under `[dependencyCompileCapabilities]` in your app’s `abla.toml`.
+
 ```abla
 import github("AndreBaltazar8/abla-s3")
 
@@ -110,6 +113,8 @@ from the iterator's `continuationToken`. Each page fetch still uses the
 configured network retry bound. Missing/unchanged tokens fail; longer token
 cycles cannot exceed the page bound.
 
+Add `import "abla/io"` for the output calls.
+
 ```abla fragment
 var pages = client.objectPages(prefix = "archives/", maximumPages = 100)
 var finished = false
@@ -136,6 +141,10 @@ and [R2 compatibility](https://developers.cloudflare.com/r2/api/s3/api/).
 ## Streaming transfers
 
 ```abla
+import github("AndreBaltazar8/abla-s3")
+import "abla/fs"
+import "abla/io"
+
 val client = s3Client(s3ConfigFromEnvironment())
 val options = S3TransferOptions(partSizeBytes = 67108864)
 
