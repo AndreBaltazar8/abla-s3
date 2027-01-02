@@ -67,12 +67,6 @@ private fun s3BucketNumber(value: string?): int {
     number
 }
 
-private fun s3BucketHex(byte: int): int =
-    if (byte >= 48 && byte <= 57) byte - 48
-    else if (byte >= 65 && byte <= 70) byte - 55
-    else if (byte >= 97 && byte <= 102) byte - 87
-    else -1
-
 // URI decoding, not form decoding: a literal '+' stays '+'. Never use this
 // for the opaque continuation token, even with EncodingType=url.
 private fun s3BucketDecode(value: string, encoded: bool): string? {
@@ -83,8 +77,8 @@ private fun s3BucketDecode(value: string, encoded: bool): string? {
         var byte = value[at]
         if (byte == 37) {
             if (at + 2 >= value.size) return null
-            val high = s3BucketHex(value[at + 1])
-            val low = s3BucketHex(value[at + 2])
+            val high = asciiHexValue(value[at + 1])
+            val low = asciiHexValue(value[at + 2])
             if (high < 0 || low < 0) return null
             byte = high * 16 + low
             at = at + 2
@@ -221,8 +215,7 @@ fun S3Client.createBucket(locationConstraint: string = ""): S3Result {
     var at = 0
     while (valid && at < location.size) {
         val byte = location[at]
-        valid = (byte >= 97 && byte <= 122) || (byte >= 65 && byte <= 90) ||
-            (byte >= 48 && byte <= 57) || byte == 45
+        valid = asciiIsAlphanumeric(byte) || byte == 45
         at = at + 1
     }
     if (!valid) return s3InvalidResult("invalid_location_constraint")

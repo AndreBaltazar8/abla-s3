@@ -1,5 +1,4 @@
 import "abla/integer"
-import "abla/bytes"
 import "abla/sys/linux"
 import "abla/sys/linux/process"
 import "abla/text"
@@ -27,18 +26,7 @@ fun s3RequestHost(config: S3Config): string =
 fun s3TransportTimeout(timeoutMilliseconds: int): int =
     if (timeoutMilliseconds > 10000) 10000 else timeoutMilliseconds
 
-fun s3AsciiLower(value: string): string {
-    var result = ""
-    var index = 0
-    while (index < value.size) {
-        val byte = value[index]
-        if (byte >= 65 && byte <= 90)
-            result = "$result${byteEncode(byte + 32)}"
-        else result = "$result${value.slice(index, index + 1)}"
-        index = index + 1
-    }
-    result
-}
+fun s3AsciiLower(value: string): string = value.lowercase()
 
 fun s3HeaderValueValid(value: string, emptyAllowed: bool = false): bool {
     var valid = (emptyAllowed || value != "") && value.isValidUtf8()
@@ -57,8 +45,7 @@ fun s3HostValid(value: string): bool {
     var index = 0
     while (valid && index < value.size) {
         val byte = value[index]
-        if (!((byte >= 97 && byte <= 122) ||
-              (byte >= 48 && byte <= 57) || byte == 45 || byte == 46))
+        if (!(asciiIsLower(byte) || asciiIsDigit(byte) || byte == 45 || byte == 46))
             valid = false
         index = index + 1
     }
@@ -72,8 +59,7 @@ fun s3BucketValid(value: string): bool {
     var index = 0
     while (valid && index < value.size) {
         val byte = value[index]
-        if (!((byte >= 97 && byte <= 122) ||
-              (byte >= 48 && byte <= 57) || byte == 45 || byte == 46))
+        if (!(asciiIsLower(byte) || asciiIsDigit(byte) || byte == 45 || byte == 46))
             valid = false
         if (index > 0 && byte == 46 && value[index - 1] == 46) valid = false
         index = index + 1
@@ -86,8 +72,7 @@ fun s3RegionValid(value: string): bool {
     var index = 0
     while (valid && index < value.size) {
         val byte = value[index]
-        if (!((byte >= 97 && byte <= 122) ||
-              (byte >= 48 && byte <= 57) || byte == 45)) valid = false
+        if (!(asciiIsLower(byte) || asciiIsDigit(byte) || byte == 45)) valid = false
         index = index + 1
     }
     valid

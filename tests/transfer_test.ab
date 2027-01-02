@@ -149,7 +149,7 @@ fun fakeHandle(request: HttpRequest): string {
         return fakeError(412, "PreconditionFailed")
     }
     if (fault == "nosuchupload") return fakeError(404, "NoSuchUpload")
-    if (fault != "" && fault[0] >= 48 && fault[0] <= 57)
+    if (fault != "" && asciiIsDigit(fault[0]))
         return fakeError(s3ParseInt(fault, 500), "Injected")
     if (operation == "LIST") return fakeRespond(200, "", fakeListing)
     if (operation == "CREATE") {

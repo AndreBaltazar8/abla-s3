@@ -1,3 +1,4 @@
+import "abla/text"
 import "../src/s3.ab"
 import "abla/io"
 import "../src/signing.ab"
@@ -40,7 +41,7 @@ fun main: int {
     }
     if (signed.signedHeaders !=
         "host;range;x-amz-content-sha256;x-amz-date") return 9
-    if (signed.authorization.slice(0, 16) != "AWS4-HMAC-SHA256") return 10
+    if (!signed.authorization.startsWith("AWS4-HMAC-SHA256")) return 10
     val duplicate = s3SignRequest(
         s3SigningTestConfig(), "GET", "/test.txt", "", "",
         "20130524T000000Z", [S3Header("Host", "evil.example")]

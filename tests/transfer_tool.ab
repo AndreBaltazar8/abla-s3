@@ -89,7 +89,7 @@ fun toolPeak(): void {
     while (index < status.size) {
         if (status[index] == 10) {
             val line = status.slice(begin, index)
-            if (line.size > 6 && line.slice(0, 6) == "VmHWM:") eprintln("peak $line")
+            if (line.size > 6 && line.startsWith("VmHWM:")) eprintln("peak $line")
             begin = index + 1
         }
         index = index + 1

@@ -1,3 +1,4 @@
+import "abla/array"
 import "abla/bytes"
 import "abla/crypto"
 import "abla/http"
@@ -127,11 +128,7 @@ fun S3Client.sendOnce(
         false, 0, "", "", "", "", "transport_failed", "transport_failed", 0
     )
     val headers: array<HttpHeader> = []
-    var index = 0
-    while (index < signedHeaders.size) {
-        headers.append(signedHeaders[index])
-        index = index + 1
-    }
+    headers.appendAll(signedHeaders)
     headers.append(HttpHeader("Content-Length", "${body.size}"))
     val write = wire.write
     val head = HttpRequest(method, path, query, headers, "", [], [])

@@ -1,3 +1,4 @@
+import "abla/text"
 import "../src/s3.ab"
 import "abla/http"
 import "../src/config.ab"
@@ -67,7 +68,7 @@ fun main: int {
     if (!uploaded.succeeded || s3ClientTestAttempts != 1) return 1
     if (s3ClientTestPath != "/micro-test/products/preset.zip" ||
         s3ClientTestBody != "zip") return 2
-    if (s3ClientTestAuthorization.slice(0, 16) != "AWS4-HMAC-SHA256") return 3
+    if (!s3ClientTestAuthorization.startsWith("AWS4-HMAC-SHA256")) return 3
     if (uploaded.etag != "\"etag-1\"" || uploaded.versionId != "version-1" ||
         uploaded.requestId != "request-1") return 4
 

@@ -75,9 +75,7 @@ fun s3UriEncode(value: string, preserveSlash: bool = false): string {
     var index = 0
     while (index < value.size) {
         val byte = value[index]
-        val unreserved = (byte >= 65 && byte <= 90) ||
-            (byte >= 97 && byte <= 122) || (byte >= 48 && byte <= 57) ||
-            byte == 45 || byte == 46 || byte == 95 || byte == 126 ||
+        val unreserved = asciiIsAlphanumeric(byte) || byte == 45 || byte == 46 || byte == 95 || byte == 126 ||
             (preserveSlash && byte == 47)
         if (unreserved) result = "$result${value.slice(index, index + 1)}"
         else {
@@ -145,8 +143,7 @@ fun s3HeaderNameValid(value: string): bool {
     var index = 0
     while (valid && index < value.size) {
         val byte = value[index]
-        if (!((byte >= 97 && byte <= 122) ||
-              (byte >= 48 && byte <= 57) || byte == 45)) valid = false
+        if (!(asciiIsLower(byte) || asciiIsDigit(byte) || byte == 45)) valid = false
         index = index + 1
     }
     valid
