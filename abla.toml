@@ -1,3 +1,6 @@
 name = "abla-s3"
 version = "0.1.0"
+description = "S3-compatible object storage client with streaming transfers and presigned URLs"
+license = "MIT"
+compiler = ">=0.2.96"
 entry = "src/s3.ab"
