@@ -7,20 +7,55 @@ memory and presigned URLs. The real compatibility suite
 currently exercises SeaweedFS; provider-specific endpoints can use the same typed
 configuration without changing the signing implementation.
 
-For the GitHub import, review the locked file and socket helpers before granting
-`abla-s3 = ["trusted.native"]` under `[dependencyCompileCapabilities]` in your app’s `abla.toml`.
+## Start
+
+With [Abla](https://abla.dev) installed, make a project and add the package:
+
+```sh
+ablac new my-app
+cd my-app
+ablac package add AndreBaltazar8/abla-s3
+```
+
+The client has its own file and socket code, so Abla asks you to approve it. Review it
+(`.abla/packages/abla-s3/source`), then add this to `abla.toml`:
+
+```toml
+[dependencyCompileCapabilities]
+abla-s3 = ["trusted.native"]
+```
+
+Replace `src/main.ab` with this program:
 
 ```abla
 import github("AndreBaltazar8/abla-s3")
+import "abla/io"
 
-fun storeArchive(bytes: string): bool {
+fun main: int {
     val client = s3Client(s3ConfigFromEnvironment())
-    val uploaded = client.putObject(
-        "archives/report.zip", bytes, "application/zip"
-    )
-    uploaded.succeeded
+    val stored = client.putObject("hello.txt", "Hello from Abla", "text/plain")
+    if (!stored.succeeded) {
+        eprintln("not stored: ${stored.errorCode}: ${stored.errorMessage}")
+        return 1
+    }
+    println(client.getObject("hello.txt").body)
+    0
 }
 ```
+
+`ablac run` needs `S3_BUCKET` and the credentials of [Configuration](#configuration)
+in the environment. To try it without an account, run a server on your machine:
+
+```sh
+docker run -d --rm --name my-app-s3 -p 127.0.0.1:8333:8333 chrislusf/seaweedfs:4.48 server -s3
+sleep 15
+echo "s3.bucket.create -name my-bucket" | docker exec -i my-app-s3 weed shell
+export S3_ENDPOINT_HOST=127.0.0.1 S3_ENDPOINT_PORT=8333 S3_USE_TLS=false
+export S3_BUCKET=my-bucket S3_ACCESS_KEY_ID=local S3_SECRET_ACCESS_KEY=local-secret
+ablac run        # Hello from Abla
+```
+
+## Objects
 
 Objects that fit in memory take one call each, up to 64 MiB:
 
@@ -58,7 +93,9 @@ loopback test endpoint; normal clients require certificate-verified TLS.
 
 Access keys, secret keys, and session tokens also accept the file variables
 `S3_ACCESS_KEY_ID_FILE`, `S3_SECRET_ACCESS_KEY_FILE`, and
-`S3_SESSION_TOKEN_FILE`. A direct value takes precedence. File inputs are
+`S3_SESSION_TOKEN_FILE`. `invalid_configuration` means a missing or malformed value:
+no bucket, a host with a scheme, plain HTTP to a host other than `127.0.0.1` or
+`localhost`, an access key ID under 3 characters or a secret under 8. A direct value takes precedence. File inputs are
 bounded and have only trailing CR/LF removed, which fits Docker/Icy secrets
 without exposing credentials in arguments or source.
 
