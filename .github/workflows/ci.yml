@@ -22,3 +22,32 @@ jobs:
         run: make test-in-shell COMPILER=ablac
       - name: Run real SeaweedFS compatibility tests
         run: make integration COMPILER=ablac INTEGRATION_SHELL='bash -c' S3_TEST_FILE_MIB=256
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: AndreBaltazar8/setup-abla@a866a608a72046d46203633dd28726ef284611da
+        with:
+          version: '0.2.117'
+      - name: Fetch locked packages and test the vendored copy offline
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $env:ABLA_PACKAGE_CACHE = Join-Path $env:RUNNER_TEMP 'packages'
+          git --version
+          if ($LASTEXITCODE -ne 0) { throw 'Git for Windows is required' }
+          ablac package vendor --project .
+          if ($LASTEXITCODE -ne 0) { throw 'Package fetch failed' }
+          git diff --exit-code -- abla.lock
+          if ($LASTEXITCODE -ne 0) { throw 'Vendoring changed abla.lock' }
+          $env:ABLA_PACKAGE_CACHE = Join-Path $env:RUNNER_TEMP 'empty-cache'
+          ablac build tests/bucket_test.ab --offline --no-cache -o check.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Offline build failed' }
+          .\check.exe
+          if ($LASTEXITCODE -ne 0) { throw "Unexpected test exit $LASTEXITCODE" }
+          exit 0
